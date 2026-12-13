@@ -90,8 +90,4 @@ If unsure, err on the side of excluding content.
 
 ## Linear
 
-Tickets for this repo: label `skills` on team `OH`. `skills` covers all skill-authoring work — shared with `android-expert-skill` and the skills under `~/.pi` — so filter by title.
-
-```bash
-LINEAR_API_KEY="$(cat ~/.config/linear/api_key)" linear issue query --team OH --label skills
-```
+Label `skills`, shared with `android-expert-skill` and the skills under `~/.pi`; filter by title.
