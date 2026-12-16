@@ -1,12 +1,12 @@
 ---
 name: apple-dev-skill
 description: >-
-  Use when working in any iOS / iPadOS / macOS app project — load on
-  Turn 1 if cwd is an Xcode/Tuist project or has .swift files in an
-  app target. Load even when the prompt is plain-language design /
-  UX talk ("this page", "the push feels wrong", "background should
-  be grey") not naming Apple APIs — project type decides, not
-  phrasing. Covers UIKit, SwiftUI bridging, Xcode/Tuist setup,
+  Use when working in any iOS / iPadOS / macOS app project — load
+  before reading or changing app code, UI, or build settings when
+  cwd is an Xcode/Tuist project or has .swift files in an app
+  target. Load even when the prompt is plain-language design / UX
+  talk ("this page", "the push feels wrong", "background should be
+  grey") not naming Apple APIs — the task decides, not phrasing. Covers UIKit, SwiftUI bridging, Xcode/Tuist setup,
   xcconfig, build phases, Makefile, modular architecture, Swift
   conventions.
   NOT for server-side Swift, Linux Swift, CLI tools, or
