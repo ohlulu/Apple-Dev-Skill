@@ -11,7 +11,7 @@
 **Do not include** — each of these has its own skill or is out of scope entirely:
 - Server-side Swift (Vapor, Hummingbird), Linux Swift, platform-agnostic CLI tools, backend patterns
 - Swift concurrency deep dives → `swift-concurrency` skill; use app-specific async patterns only
-- SwiftUI deep dives → `swiftui-expert-skill`; UIKit↔SwiftUI bridging stays here
+- SwiftUI deep dives → `swiftui-expert-skill`; UIKit↔SwiftUI bridging, OS behavior changes, and what breaks on rotation, resize or fold stay here
 
 The Topic Router in `apple-dev-skill/SKILL.md` is the authoritative list of what this skill actually covers. Do not maintain a second scope list anywhere — one drifted here for months, simultaneously omitting fourteen shipped references and naming three topics that were never written.
 

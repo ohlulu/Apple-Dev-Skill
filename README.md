@@ -87,6 +87,8 @@ apple-dev-skill/
     image-resizing.md
     implicit-animations.md
     ios-26-behavior-changes.md
+    ios-27-behavior-changes.md
+    iphone-duo.md
     keyboard-avoidance.md
     label-wrapping.md
     list-composition.md
@@ -103,9 +105,11 @@ apple-dev-skill/
     popover-tooltip.md
     self-sizing.md
     shadow-and-clipping.md
+    size-change-traps.md
     split-view-controller.md
     step-transition-sizing.md
     swift-style.md
+    tab-bar-action-button.md
     testing-principles.md
     testing.md
     tuist-spm-integration.md
