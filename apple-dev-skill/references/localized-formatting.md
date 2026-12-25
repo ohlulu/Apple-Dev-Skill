@@ -1,10 +1,6 @@
-# Localized Formatting — Styled Arguments and Plurals
+# Localized Formatting
 
-## When to Apply / Not for
-
-Apply when a localized string interpolates values and part of it must be styled (a bold name, a colored count), or when its wording depends on a count.
-
-Not for `.strings` escape syntax (→ [localizable-strings-escapes](localizable-strings-escapes.md)) nor for which bundle supplies the strings (→ [localization-bundle-discovery](localization-bundle-discovery.md)).
+Styling part of a localized string, plurals, and `.strings` escapes. Which bundle supplies the strings → [localization-bundle-discovery](localization-bundle-discovery.md).
 
 ## Mark the Styled Span in the String, Never Search for the Value
 
@@ -49,3 +45,7 @@ label.attributedText = NSAttributedString(text)
 ## Plurals Come From the Catalog
 
 Never branch on the count in code (`count == 1 ? "1 item" : "\(count) items"`). Languages use up to six plural categories (zero, one, two, few, many, other) and some use only one, so a two-way branch is wrong for most of them. Write `String(localized: "\(count) items")` and add the variations in the String Catalog with Vary by Plural; a string with two counts varies by each argument independently.
+
+## `.strings` Escapes
+
+Only a capital `\Uxxxx` is a Unicode escape. A lowercase `\u2014` compiles without a warning and shows the literal text `u2014`. Type the character itself (`"Draft — hidden"`). To find mistakes: `rg -n '\\u[0-9a-fA-F]{4}' -g '*.strings'`.

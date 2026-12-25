@@ -26,37 +26,17 @@ pi install https://github.com/ohlulu/Apple-Dev-Skill
 
 ## What's Inside
 
-Three domains unified under a single Topic Router. Reference files load on demand, so your agent gets deep guidance only for the topic at hand.
+46 references behind one Topic Router. They load on demand, so your agent reads only what the task needs. The router in [SKILL.md](apple-dev-skill/SKILL.md) lists when to read each one.
 
-### UIKit / UI Patterns
-
-| Reference | Coverage |
-|-----------|----------|
-| file-structure | Property ordering, extensions, layout placement for VC / View / Cell |
-| animation | Duration, curve, fade defaults, stagger reveal |
-| list-composition | Row/item controllers, section controllers, load-more, pagination, diffable, compositional layout |
-| composer | Programmatic controller instantiation, dependency wiring, navigation closures |
-| testing-principles | Test levels, async spies, assertion strategy, memory leak tracking |
-| testing | UIKit lifecycle simulation, semantic list helpers, pagination integration tests |
-| uiview-representable | SwiftUI bridging — diff-based updates, coordinator callbacks, pre-rendered bitmaps |
-| *(49 reference files total, including iOS 26 behavior changes, split view, implicit animations, diffable, iCloud/cloud backup)* | |
-
-### Xcode / Project Setup
-
-| Reference | Coverage |
-|-----------|----------|
-| xcode-project-setup | Workspace layout, synced folders, SPM deps, app identity, shared schemes, gotchas |
-| xcconfig | Hierarchy, naming, inline vs file, Xcode upgrade SOP |
-| build-phases | SwiftFormat hook, SwiftLint, Firebase Crashlytics, sandboxing |
-| makefile | Recipe-vs-script split, simulator vs device targeting, DerivedData strategy, result verification |
-| tuist-spm-integration | Native vs XcodeProj-based, migration steps |
-| xcodebuild-error-detection | Three-way result verification, test crash detection |
-
-### Swift Coding Style
-
-| Reference | Coverage |
-|-----------|----------|
-| swift-style | Codebase conventions and traps — memberwise-init exclusion, appearance variants as configuration, phantom types, typed throws, member placement, MARK rules, error type placement |
+| Area | Examples |
+|------|----------|
+| Lists and images | row controllers, diffable data sources, cell image loading, resizing |
+| Motion | animation defaults, implicit animations, hero and card transitions |
+| Layout and controls | self-sizing, shadows and clipping, keyboard avoidance |
+| Navigation, OS versions, devices | navigation bar, split view, iOS 26 and 27 changes, iPhone Duo |
+| Code structure and testing | file structure, Swift style, composers, UI-test readiness |
+| Localization and cloud | language picker, plurals, iCloud, Google Drive and Dropbox backup |
+| Xcode, build, release | xcconfig, modules, Tuist, Makefile template, result checks, CLI signing |
 
 Non-opinionated: focuses on correctness and practical patterns, not architecture or code style enforcement.
 
@@ -71,11 +51,9 @@ apple-dev-skill/
     animation.md
     app-extension-targets.md
     associated-objects.md
-    autolayout-spacing.md
     build-phases.md
     card-zoom-transition.md
     cell-image-loading.md
-    cell-registration.md
     cli-distribution-signing.md
     cloud-backup-providers.md
     composer.md
@@ -92,12 +70,10 @@ apple-dev-skill/
     keyboard-avoidance.md
     label-wrapping.md
     list-composition.md
-    localizable-strings-escapes.md
     localization-bundle-discovery.md
     localized-formatting.md
     makefile.md
     Makefile.template
-    menu-vs-popover.md
     modular-architecture.md
     navigation-bar-appearance.md
     overflow-detection.md
@@ -110,13 +86,10 @@ apple-dev-skill/
     step-transition-sizing.md
     swift-style.md
     tab-bar-action-button.md
-    testing-principles.md
     testing.md
     tuist-spm-integration.md
     uibutton-configuration.md
-    uibutton-icon-badge.md
     uiview-representable.md
-    view-wrapping.md
     xcconfig.md
     xcode-close.applescript
     xcode-project-setup.md
