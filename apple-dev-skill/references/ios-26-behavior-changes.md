@@ -1,159 +1,19 @@
-# iOS 26 Behavior Changes — Catalog
+# iOS 26 Behavior Changes
 
-Behavior deltas between iOS 18 and iOS 26 (.0 / .1 / .2 / .4) that
-break previously-correct UIKit code. Each entry links to the deeper
-reference where it's discussed; this file is the consolidated index.
+An index of UIKit code that was correct on iOS 18 and breaks on iOS 26. The linked file has the fix.
 
-## UISplitViewController
+| Symptom | Versions | See |
+|---|---|---|
+| Detail content starts under the sidebar | 26.0+ | [split-view-controller](split-view-controller.md) |
+| New detail content grows into place after a column swap | 26.0–26.4 | [split-view-controller](split-view-controller.md) → "Detail Swap Settles In" |
+| Same on `pushViewController` | 26.0–26.1 | `layoutIfNeeded()` on the pushed view after the push |
+| Large title disappears after scrolling | 26.0+, 27.2 | [navigation-bar-appearance](navigation-bar-appearance.md) |
+| Tinted search field turns grey | seen in one app | [navigation-bar-appearance](navigation-bar-appearance.md) → "Search Field" |
+| Faint color edge where a list starts inside a sheet | 26.0+ | [shadow-and-clipping](shadow-and-clipping.md) |
+| Form sheet snaps to a new `preferredContentSize` | 26.5 | [self-sizing](self-sizing.md) |
 
-### Sidebar Floats Above Content (Liquid Glass)
+`UIDesignRequiresCompatibility = YES` in Info.plist restores the iOS 18 look for the whole app, but only in builds against the iOS 26 SDK; the system ignores it when you build for iOS 27 or later.
 
-**iOS 26.0+** — the primary sidebar is rendered with a Liquid Glass
-material and *floats* above the secondary instead of sitting flush
-against it.
+**Not iOS 26 changes**, although they are often blamed on it: animated `CAGradientLayer.colors`, the sliding segmented pill, and rows fading in on the first diffable apply. See [implicit-animations](implicit-animations.md).
 
-Consequences:
-
-- Detail content anchored to `view.leadingAnchor` draws *under* the
-  sidebar overlay
-- `primaryBackgroundStyle = .none` no longer removes the sidebar
-  background — the Liquid Glass effect is composited at a deeper
-  level. Use `primaryBackgroundEffect = nil` instead.
-- `preferredSplitBehavior = .tile` is ignored
-
-**Fix**: pin detail content to `safeAreaLayoutGuide.leadingAnchor`
-(the sidebar appears as a leading safe-area inset). See
-`split-view-controller.md` → "iOS 26 Behavior Change — Primary
-Column Is an Overlay".
-
-**Temporary opt-out**: `UIDesignRequiresCompatibility = YES` in
-Info.plist restores the iOS 18 sidebar look. Apple has said this
-property will be removed in future releases, so treat as a stopgap
-only.
-
-### setViewController(_:for:) Adds VC View with `.zero` Frame
-
-**iOS 26.0–26.4 (current)** — the container's add-child sequence
-does not propagate the final bounds + safe-area insets to the
-incoming VC's view *before* the appearance transition begins. Auto
-Layout resolves the real values inside the transition window, and
-every sub-element appears to animate from origin. Also reported as
-"the detail swap looks animated" — no animation API is actually
-called; it's this same `.zero`-frame layout resolve.
-
-Visible as: gradient banner crossfade, segmented-control pill
-"slide", switch thumb "settle", labels "fade in". These are
-intermediate frames of the same layout resolve, not separate
-animations.
-
-**Fix**: call `viewController.view.layoutIfNeeded()` *after*
-`setViewController` returns. See `split-view-controller.md` →
-"Detail Swap Settling Animation on iOS 26" for the wrapper
-implementation.
-
-### pushViewController(_:animated:) Same Layout Regression
-
-**iOS 26.0–26.1**: same `.zero`-frame issue as above, manifested
-during navigation push transitions.
-
-**iOS 26.2**: Apple shipped a partial fix.
-(https://darjeelingsteve.com/articles/Fixing-UINavigationController-Push-Animation-Layout-Issues-on-iOS-26.html)
-
-**iOS 26.4**: still good for the push path. Apply the same
-`viewController.view.layoutIfNeeded()` after push if a regression
-re-appears.
-
-### Push Transition Spans the Full Split Width
-
-**iOS 26.0+** — the secondary column's `UINavigationController`
-spans the full split width, so an animated `pushViewController`
-slides views across the whole split. Safe-area-pinned content stays
-in the visible pane; only the push's dimming and background edge
-show above and beside the master card.
-
-**Fix**: none needed beyond safe-area pinning. Never wrap the nav in
-a host VC — a non-nav column root gets an implicit nav whose empty
-bar consumes 54pt. See `split-view-controller.md` → "Every Column
-Root Is a Navigation Controller You Built".
-
-## UISearchController
-
-### Custom Tint on Nav-Bar-Hosted Search Field Is Not Supported
-
-**iOS 26.0+** — the inner search-field capsule of a `UISearchBar`
-hosted by `navigationItem.searchController` is rendered as Liquid
-Glass material and re-composited on every layout pass. App-side
-tinting (`searchTextField.backgroundColor`, `setSearchFieldBackgroundImage`,
-appearance proxy) is silently overridden. There is no per-control
-tint API in the iOS 26 SDK; WWDC25 direction is "do not paint over
-the material."
-
-The override fires reliably when the screen also carries another
-pinned chrome element (collection-view scope bar, filter chips).
-Screens with only the search bar may *appear* to tint successfully
-until layout invalidates — do not rely on it.
-
-**Fix**: if a custom fill is required, abandon `navigationItem.searchController`
-for that screen and host a custom search-pill field in the root view
-above the list. Wire its text-change callback to whatever
-`UISearchResultsUpdating` was driving. See
-`navigation-bar-appearance.md` → "iOS 26 — Custom Search Bar Tint
-Requires Abandoning UISearchController" for the full recipe and the
-trade-offs that come with it (results-controller plumbing, dimming,
-sidebar integration). Decide once at the architecture level: one
-custom search-pill component, every list surface.
-
-**Anti-fixes**: do NOT stack `setSearchFieldBackgroundImage` over the
-proxy override over `searchTextField.backgroundColor`. None of them
-win, and the image variant strips the rounded capsule chrome when
-`capInsets` aren't perfect, producing worse output than the grey
-default.
-
-**App-wide opt-out**: `UIDesignRequiresCompatibility = YES` in
-`Info.plist` reverts the entire app to iOS 18 visuals (transitional;
-Apple documents it will be removed). Use only if Liquid Glass is
-breaking the whole design system, not for a single search bar.
-
-## What Did NOT Change
-
-These are pre-existing UIKit behaviors, not iOS 26 changes:
-
-- `CAGradientLayer.colors` implicit crossfade — iOS 7+
-- `UISegmentedControl.selectedSegmentIndex` setter animates the pill
-  on delta change — iOS 13+
-- `UISwitch.isOn` setter animates the thumb — iOS 6+
-- `UITableViewDiffableDataSource.apply(_:animatingDifferences:)`
-  animates every row when applying from an empty source — pre-iOS
-  26
-
-See `implicit-animations.md` for the full catalog and disable-at-
-source recipes.
-
-## Diagnostic Workflow
-
-When you suspect an iOS 26 regression:
-
-1. **Reproduce on the current simulator runtime** — `xcrun simctl
-   list runtimes` to confirm version. The two we encounter:
-   `iOS-26-2` (23C54) and `iOS-26-4` (23E244).
-2. **Check darjeelingsteve.com / blog posts dated 2025-09 to 2025-12**
-   — high signal source for iOS 26 UIKit regressions.
-3. **If installing iOS 18 sim runtime is feasible** — `xcodebuild
-   -downloadPlatform iOS` or via Xcode → Settings → Components.
-   ~7GB / ~30 min. Provides a real A/B test.
-
-## Adoption Shape
-
-A codebase that has adopted all the iOS 26 fixes typically carries:
-
-- a `setViewControllerWithoutAnimation` extension on
-  `UISplitViewController` (with the post-swap `layoutIfNeeded` — see
-  `split-view-controller.md`)
-- split columns whose roots are navigation controllers the composer
-  built and configured (never a plain VC or a host around a nav)
-- `layer.actions = [… NSNull()]` suppression on decorative gradient /
-  status layers (see `implicit-animations.md`)
-- detail VCs that call `applyState()` from current VM state in
-  `viewDidLoad` before any async load fires (mount-state seeding)
-- composers that pre-warm view models so state is usually loaded
-  before the user arrives
+To confirm a regression, run the same build on an older runtime (`xcrun simctl list runtimes`; `xcodebuild -downloadPlatform iOS` to add one) before writing a workaround.

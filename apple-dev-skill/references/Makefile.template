@@ -64,7 +64,8 @@ LPROJ_ROOT :=
 
 # DerivedData — project-local avoids cross-project cache pollution.
 # To share the IDE's cache instead (large projects, 10min+ cold builds):
-# drop -derivedDataPath from the xc macro AND drop -skipMacroValidation,
+# drop -derivedDataPath from the xc AND app_settings macros (or run installs a
+# stale app from the other folder), and drop -skipMacroValidation,
 # which changes the build-settings fingerprint and forces full rebuilds.
 DD := $(REPO_ROOT)/.derivedData
 
@@ -91,15 +92,16 @@ CRASH_PATTERN := Restarting after unexpected exit|Crashed:|due to (signal )?(SIG
 # drifts on the first bump. See references/app-extension-targets.md.
 VERSION_FILE := $(REPO_ROOT)/App/Configs/Version.xcconfig
 READ_VERSION  = grep '^MARKETING_VERSION' $(VERSION_FILE) | sed 's/.*= *//'
-SET_VERSION   = sed -i '' 's/^MARKETING_VERSION = .*/MARKETING_VERSION = $(VERSION)/' $(VERSION_FILE)
+SET_VERSION   = sed -i '' 's/^MARKETING_VERSION *=.*/MARKETING_VERSION = $(VERSION)/' $(VERSION_FILE)
 READ_BUILD    = grep '^CURRENT_PROJECT_VERSION' $(VERSION_FILE) | sed 's/.*= *//'
-SET_BUILD     = sed -i '' 's/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = $(1)/' $(VERSION_FILE)
+# Double quotes: bump-build passes a shell variable, which single quotes would write literally.
+SET_BUILD     = sed -i '' "s/^CURRENT_PROJECT_VERSION *=.*/CURRENT_PROJECT_VERSION = $(1)/" $(VERSION_FILE)
 # --- Tuist (Project.swift) ---
 # VERSION_FILE := $(REPO_ROOT)/Project.swift
 # READ_VERSION = grep 'let marketingVersion' $(VERSION_FILE) | sed 's/.*"\(.*\)".*/\1/'
 # SET_VERSION  = sed -i '' 's/let marketingVersion = ".*"/let marketingVersion = "$(VERSION)"/' $(VERSION_FILE)
 # READ_BUILD   = grep 'let currentProjectVersion' $(VERSION_FILE) | sed 's/[^0-9]//g'
-# SET_BUILD    = sed -i '' 's/let currentProjectVersion = ".*"/let currentProjectVersion = "$(1)"/' $(VERSION_FILE)
+# SET_BUILD    = sed -i '' 's/let currentProjectVersion = ".*"/let currentProjectVersion = "'"$(1)"'"/' $(VERSION_FILE)
 
 # Xcode IDE DerivedData for this exact workspace, for `warnings` target parity.
 # Match on the WorkspacePath in each candidate's info.plist, not on the name:
@@ -323,7 +325,8 @@ format-check:
 ## Only needed under project-local DerivedData; shared-cache projects see IDE
 ## diagnostics already and can just clean-build.
 warnings:
-	@if [ -z "$(XCODE_DD)" ]; then \
+	@$(XCODE_CHECK); \
+	if [ -z "$(XCODE_DD)" ]; then \
 	  echo "⚠️  No Xcode DerivedData found. Open $(WORKSPACE) in Xcode first."; \
 	  exit 1; \
 	fi; \
@@ -363,6 +366,7 @@ bump:
 	fi
 	@$(SET_VERSION)
 	@$(call SET_BUILD,1)
+	@[ "$$($(READ_VERSION))/$$($(READ_BUILD))" = "$(VERSION)/1" ] || { echo "❌  $(VERSION_FILE) was not updated"; exit 1; }
 	@echo "✅  version → $(VERSION), build → 1"
 
 ## Increment build number (+1)
@@ -370,6 +374,7 @@ bump-build:
 	@CURRENT=$$($(READ_BUILD)); \
 	NEXT=$$((CURRENT + 1)); \
 	$(call SET_BUILD,$$NEXT); \
+	[ "$$($(READ_BUILD))" = "$$NEXT" ] || { echo "❌  $(VERSION_FILE) was not updated"; exit 1; }; \
 	echo "✅  build → $$NEXT"
 
 ## Print current marketing + build version

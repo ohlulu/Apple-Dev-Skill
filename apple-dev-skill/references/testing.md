@@ -1,31 +1,8 @@
-# UIKit Testing Patterns
+# Testing UIKit Screens and UI-Test Readiness
 
-## Overview
+## Screen Tests
 
-For UIKit features, prefer tests that drive real view controllers and real views through UIKit lifecycle and user interactions. For general testing principles (test levels, async spies, assertion strategy, memory leak tracking), see [testing-principles.md](testing-principles.md).
-
-## Default Testing Shape
-
-When testing a UIKit screen:
-- build the screen through its real composer/factory
-- inject loader spies/stubs at the data boundary
-- simulate lifecycle and user interactions through test helpers
-- assert rendered UI state, not private implementation details
-
-## Drive UIKit Through Real Lifecycle
-
-Prefer simulating UIKit lifecycle over calling private methods directly.
-
-Typical helpers:
-- first appearance
-- user-initiated refresh
-- selection
-- row becomes visible
-- row stops being visible
-- row becomes near-visible for prefetch
-- row reuse
-
-Minimal example:
+Build the screen through its real composer, replace only the loaders, drive it through the lifecycle, and assert what is rendered. Use loader spies that record requests and let the test complete, fail, or observe the cancellation of each one; never sleep. Assert in a teardown block that the controller and its spies are deallocated; that is where a retain cycle in the wiring shows.
 
 ```swift
 extension UIViewController {
@@ -35,196 +12,47 @@ extension UIViewController {
         endAppearanceTransition()
     }
 }
-```
 
-For list screens, add helpers on the concrete screen type so tests read in domain language rather than UIKit mechanics.
-
-```swift
 extension ListViewController {
-    func simulateTapOnItem(at row: Int) {
-        tableView.delegate?.tableView?(tableView, didSelectRowAt: IndexPath(row: row, section: 0))
-    }
-}
-```
-
-## Prefer Semantic Test Helpers
-
-Test helpers should translate UIKit mechanics into feature language. Avoid repeating raw index-path, control-event, and layout plumbing in every test.
-
-## List Composition Test Helpers
-
-Consider these shapes for list screens using `CellController` composition. Adapt names to the feature domain.
-
-```swift
-extension ListViewController {
-    func numberOfRenderedItems(in section: Int) -> Int {
-        tableView.numberOfSections > section ? tableView.numberOfRows(inSection: section) : 0
-    }
-
-    func itemView<T: UITableViewCell>(at row: Int, section: Int) -> T? {
-        guard numberOfRenderedItems(in: section) > row else { return nil }
-
-        let indexPath = IndexPath(row: row, section: section)
-        return tableView.dataSource?.tableView(tableView, cellForRowAt: indexPath) as? T
-    }
-
     @discardableResult
     func simulateItemVisible<T: UITableViewCell>(at row: Int, section: Int) -> T? {
+        guard section < tableView.numberOfSections, row < tableView.numberOfRows(inSection: section) else { return nil }
         let indexPath = IndexPath(row: row, section: section)
-        let view: T? = itemView(at: row, section: section)
-        view.map { tableView.delegate?.tableView?(tableView, willDisplay: $0, forRowAt: indexPath) }
-        return view
-    }
-
-    @discardableResult
-    func simulateItemNotVisible<T: UITableViewCell>(at row: Int, section: Int) -> T? {
-        let indexPath = IndexPath(row: row, section: section)
-        let view: T? = simulateItemVisible(at: row, section: section)
-        view.map { tableView.delegate?.tableView?(tableView, didEndDisplaying: $0, forRowAt: indexPath) }
-        return view
-    }
-
-    func simulateItemNearVisible(at row: Int, section: Int) {
-        tableView.prefetchDataSource?.tableView(tableView, prefetchRowsAt: [IndexPath(row: row, section: section)])
-    }
-
-    func simulateItemNotNearVisible(at row: Int, section: Int) {
-        let indexPath = IndexPath(row: row, section: section)
-        tableView.prefetchDataSource?.tableView?(tableView, cancelPrefetchingForRowsAt: [indexPath])
-    }
-}
-```
-
-For a visible load-more row, add a tiny helper layer instead of open-coding section/index-path details in each test.
-
-```swift
-extension ListViewController {
-    func simulateLoadMoreAction(section: Int = 1) {
-        guard let cell: LoadMoreCell = itemView(at: 0, section: section) else { return }
-
-        let indexPath = IndexPath(row: 0, section: section)
+        guard let cell = tableView.dataSource?.tableView(tableView, cellForRowAt: indexPath) as? T else { return nil }
         tableView.delegate?.tableView?(tableView, willDisplay: cell, forRowAt: indexPath)
-    }
-
-    func simulateTapOnLoadMoreError(section: Int = 1) {
-        tableView.delegate?.tableView?(tableView, didSelectRowAt: IndexPath(row: 0, section: section))
-    }
-
-    var isShowingLoadMoreIndicator: Bool {
-        loadMoreCell()?.isLoading == true
-    }
-
-    var loadMoreErrorMessage: String? {
-        loadMoreCell()?.message
-    }
-
-    private func loadMoreCell(section: Int = 1) -> LoadMoreCell? {
-        itemView(at: 0, section: section)
+        return cell
     }
 }
 ```
 
-## Reuse, Visibility, and Cancellation
+Wrap every interaction in a helper like these, so that tests read in feature language. `UIRefreshControl` is unreliable outside a window; swap in a small fake in the test helpers and keep the target/action wiring.
 
-For reusable list cells with async work, test these transitions explicitly:
-- not visible → visible
-- near-visible → visible
-- visible → not visible
-- visible again after reuse
-- request completes after the old cell has been reused
+Cases that find real bugs in lists with async rows:
 
-These tests are especially valuable for image loading, prefetching, and pagination rows.
+- a request completes after its cell was reused
+- visible → not visible → visible again
+- a load-more error keeps the existing rows, a retry clears it, and a second trigger while loading sends nothing
 
-## Screen-Specific Testability Hooks
+## Layout Tests
 
-It is acceptable to add small test-only helper extensions to make tests readable and deterministic.
+Host the view in a visible `UIWindow`. Outside one, changing a constraint's `constant` may not propagate through nested stacks, and the test asserts on old frames.
 
-Good examples:
-- simulate `UIControl` events from tests
-- force a layout cycle before reading visible state
-- expose computed properties for visible UI state in test helpers
-- replace platform-sensitive controls with fakes when needed
+Bugs caused by width changing over several passes (split view plus scroll view) usually heal in a test window, even with the real controller at production sizes. Confirm that a layout test fails on the broken code before you trust it; if it cannot fail, verify on screen instead of building a bigger harness.
 
-If a real `UIRefreshControl` becomes hard to drive reliably on a given iOS version, consider swapping it with a tiny fake inside the test helper layer while preserving the existing target/action wiring.
+## `async` Tests That Abort the Bundle (Xcode 26+)
 
-Keep these helpers tiny, focused on behavior observation/simulation, and out of production code when possible.
+An `async` test that returns while a `Task` it started is still running can abort with SIGABRT in `_swift_task_dealloc_specific`. In the log, test N starts, then test N+1 starts, with no result between them. It typically happens when a real screen starts long-lived observation tasks.
 
-## UIKit-Specific Test Guidance
+- Prefer a synchronous test with `XCTestExpectation`.
+- Otherwise await every task before returning. Cancelling is not enough, and `addTeardownBlock` runs too late.
 
-### Pull-to-refresh
-- test that refresh starts on first appearance if that is the feature behavior
-- test that user-initiated refresh does not start a duplicate request while one is already running
-- assert refresh indicator visibility while loading
+## Making an App Ready for XCUITest
 
-### Navigation
-- prefer asserting the pushed/presented screen type and visible state
-- do not over-mock navigation controllers when a real navigation stack is easy to use in tests
+The test runs in another process and reaches the app only through launch arguments and environment. Pass one argument (`--ui-testing`). When the app sees it, before touching any state, it:
 
-### Pagination
+1. **Points every store at a test-only location and wipes it before opening anything**: files, a `UserDefaults` suite, a Keychain service. Wiping after opening leaves the handle, and an SQLite WAL, on old data.
+2. Skips migrations.
+3. Uses a test backend or stubs.
+4. Compiles all of this only in Debug.
 
-Build through the real composer; simulate `willDisplay` for the load-more row; assert rendered item count and visible load-more state — not view-model properties.
-
-Verify this flow:
-1. simulate first appearance, complete the first page, assert rendered item count and whether a load-more row exists
-2. simulate the load-more row becoming visible, assert the next-page request and loading indicator
-3. complete load-more successfully, assert the combined rendered item count and that the loading indicator is hidden
-4. complete load-more with an error, assert the error message while previously rendered items stay visible
-5. simulate retry through tap or another visibility event, assert the error clears and duplicate requests are still prevented while loading
-6. complete the last page, assert the load-more row disappears
-
-### Scene composition
-- test scene/window setup with a real `UIWindow` when possible
-- assert key-and-visible behavior and root controller composition
-
-### Frame-level layout tests
-
-Host the view under test in a `UIWindow` (`isHidden = false`), never a bare `UIView` container. Outside a window, mutating a constraint's `constant` may not propagate through nested stacks at all — frames silently keep their old values and the test asserts against stale geometry.
-
-Scope honestly: bugs that need production's multi-pass width churn (scroll view + split view + column settling) often do **not** reproduce in a simplified window harness — UIKit's automatic machinery works fine there. This holds even for high-fidelity harnesses: mounting the real view controller in a nav controller at exact production sizes with wide→narrow window resizes still self-heals. Do not burn cycles escalating harness fidelity; treat such frame tests as smoke-level invariants, document the behavioral contract at the fix site, and verify the real screen visually. Always test-the-test: confirm the assertion fails against the pre-fix code before trusting it as regression coverage.
-
-## UI Tests: The App-Side Launch Contract
-
-XCUITest drives the app as a separate process, so isolation is the app's job: the test can only pass a launch argument (`app.launchArguments += ["--ui-testing"]`), and the app must honor it before touching any state. When the app sees the argument, it:
-
-1. **Roots every persistent store in a dedicated location and wipes it before opening any store** — database and files in their own directory, `UserDefaults` in its own suite, Keychain items under a test-only service. Never reuse the production locations: a UI run then reads or corrupts the developer's real data, and results depend on whatever the last session left behind. Wiping after a store has opened leaves the open handle (and an SQLite WAL) on the old data.
-2. **Skips data migrations.** A fresh root has nothing to migrate, and a migration running against a half-wiped store fails for reasons unrelated to the test.
-3. **Points at a test backend or stubs**, never production.
-4. **Compiles the check only in Debug** (`#if DEBUG`), so a release binary cannot be switched into test mode by its launch arguments.
-
-Locate elements by `accessibilityIdentifier`, never by visible label: labels change with localization and copy edits, so a label query fails on any non-English test locale. Consider namespacing identifiers by screen (`Login.Email.Field`, `Login.Submit.Button`) to keep them unique.
-
-When a launch argument triggers setup with no UI (seed an account, reset server state), expose completion as an element with a known identifier and `waitForExistence(timeout:)` on it — the cross-process form of the no-sleep rule in [testing-principles.md](testing-principles.md).
-
-## Async XCTestCase + Long-Lived Tasks (Xcode 26+)
-
-Xcode 26 / Swift 6 strict concurrency aborts the test bundle in
-`_swift_task_dealloc_specific` (SIGABRT) when an `async throws` test
-method returns while any unstructured `Task` it spawned — directly or
-transitively — still owns task-allocator pages.
-
-Common trigger: a test builds a live VC through the real composer,
-calls `simulateAppearance()`, and the view model spins up long-lived
-observation `Task`s (GRDB change detection, paginated fetch,
-notification listeners). The test asserts and returns; the Tasks have
-not finished.
-
-`addTeardownBlock` does not save you — teardown runs *after* the task
-allocator's dealloc check.
-
-**Fix:**
-- Prefer `func test() throws` (synchronous) and drive async work with
-  `XCTestExpectation` + `fulfill()` from the completion edge.
-- If the test must be `async`, ensure every Task it spawned completes
-  before the method returns: `await task.value` on each, or stop the
-  observer synchronously before the last `await`.
-- Cancel-and-forget is not enough — the Task must *finish*, not just be
-  cancelled, for the allocator pages to be released in time.
-
-**Crash signature:**
-```
-swift::_swift_task_dealloc_specific
-static XCTSwiftErrorObservation._observeErrors(in:)
-```
-
-**Log signature:** test N reports `started`, the next line is test N+1
-`started` (no `passed`/`failed` in between), then the bundle aborts.
+Find elements by `accessibilityIdentifier`, never by label; labels change with language and copy. When a launch argument triggers work without UI, expose its completion as an element and wait for that.
