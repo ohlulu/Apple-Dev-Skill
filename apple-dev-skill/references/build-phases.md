@@ -50,4 +50,4 @@ Link it from the Makefile's `install` target: `ln -sf ../../scripts/hooks/pre-co
 
 After the first archive, confirm in the console that the build's version is shown and that the frameworks' UUIDs are present, not only the app's.
 
-**Debug crashes can never be symbolicated**, because Debug builds have no dSYM. Turn collection off there: set `FirebaseCrashlyticsCollectionEnabled` to `$(FIREBASE_CRASHLYTICS_COLLECTION_ENABLED)` in Info.plist, and `NO` / `YES` per configuration in xcconfig. The string value works. A value once set with `setCrashlyticsCollectionEnabled(_:)` persists and wins over Info.plist.
+**Debug crashes cannot be symbolicated**, because Debug builds have no dSYM by default. Turn collection off there: set `FirebaseCrashlyticsCollectionEnabled` to `$(FIREBASE_CRASHLYTICS_COLLECTION_ENABLED)` in Info.plist, and `NO` / `YES` per configuration in xcconfig. The string value works. A value once set with `setCrashlyticsCollectionEnabled(_:)` persists and wins over Info.plist.

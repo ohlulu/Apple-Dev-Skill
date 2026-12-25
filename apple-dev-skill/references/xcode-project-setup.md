@@ -46,7 +46,7 @@ Icon files are full-bleed squares. Image tools like to add rounded corners; iOS 
 
 ## Shared Schemes
 
-Declare schemes in the manifest with `shared: true`. Auto-generated ones live in `xcuserdata/` and lose StoreKit configurations, environment variables, and launch arguments.
+Declare schemes in the manifest. Tuist rewrites its schemes on every generate, so a StoreKit configuration, environment variable, or launch argument set in Xcode is lost. Without a generator, mark the scheme Shared; otherwise it stays in `xcuserdata/`.
 
 ## Traps
 

@@ -2,7 +2,7 @@
 
 ## Screen Tests
 
-Build the screen through its real composer, replace only the loaders, drive it through the lifecycle, and assert what is rendered. Use loader spies that record requests and let the test complete, fail, or observe the cancellation of each one; never sleep.
+Build the screen through its real composer, replace only the loaders, drive it through the lifecycle, and assert what is rendered. Use loader spies that record requests and let the test complete, fail, or observe the cancellation of each one; never sleep. Assert in a teardown block that the controller and its spies are deallocated; that is where a retain cycle in the wiring shows.
 
 ```swift
 extension UIViewController {
@@ -48,7 +48,7 @@ An `async` test that returns while a `Task` it started is still running can abor
 
 ## Making an App Ready for XCUITest
 
-The test runs in another process and can only pass a launch argument (`--ui-testing`). When the app sees it, before touching any state, it:
+The test runs in another process and reaches the app only through launch arguments and environment. Pass one argument (`--ui-testing`). When the app sees it, before touching any state, it:
 
 1. **Points every store at a test-only location and wipes it before opening anything**: files, a `UserDefaults` suite, a Keychain service. Wiping after opening leaves the handle, and an SQLite WAL, on old data.
 2. Skips migrations.

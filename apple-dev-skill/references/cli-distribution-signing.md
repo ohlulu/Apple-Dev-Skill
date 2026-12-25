@@ -23,6 +23,7 @@ xcodebuild -exportArchive -archivePath /tmp/App.xcarchive \
 | `Cloud signing permission error`, then `No signing certificate "iOS Distribution" found` | the key's role is below Admin. The second line misleads: do not create a certificate. Roles cannot be edited; make a new Admin key |
 | `Your account already has an Apple Development signing certificate for this machine` | fresh CI runners create a development certificate each time until the limit. Import a stored `.p12`, or sign manually there |
 
+- This covers the export only. The archive step still signs with an Apple Development identity.
 - `method` defaults to `debugging`, so set it. The export only writes files; add `destination=upload` to upload directly.
 - The `asc` CLI reads the same variable names. If they hold a lower-role key on the release machine, the export fails with the second error.
 - Only the `.p8` is secret, and Apple does not keep a copy. Use the Admin key only for releases.

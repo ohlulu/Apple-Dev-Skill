@@ -23,7 +23,7 @@ Shipped readers restore whatever `CURRENT.json` names, and a version check added
 
 - Commit it to a new pointer (`CURRENT2.json`). `CURRENT.json` only ever names bundles that the oldest shipped reader can restore.
 - New readers check all pointers and take the highest `versionId`.
-- Cleanup treats the target of **every** pointer as live.
+- Cleanup, and any listing of unfinished versions, treats the target of **every** pointer as committed.
 - A bundle that does not use the new feature keeps the old schema and pointer.
 - Still reject `schemaVersion > supported` before downloading.
 

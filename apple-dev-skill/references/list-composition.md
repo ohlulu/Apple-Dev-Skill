@@ -55,7 +55,7 @@ extension CellController: nonisolated Hashable {
 
 For `UICollectionView`, use the same shape with `cellForItemAt` and `UICollectionViewDelegate`.
 
-- `id` is the model's stable identifier, never a fresh `UUID()` per update. Keep the existing controller for the same id when it holds UI state or in-flight work.
+- `id` is the model's stable identifier, never a fresh `UUID()` per update. It must be unique in the whole snapshot: tag it with the row kind when two models can share a backend ID (`user 7`, `order 7`). Keep the existing controller for the same id when it holds UI state or in-flight work.
 - The protocol deliberately omits `numberOfRowsInSection`; the snapshot owns row counts.
 
 ### Swift 6: `Sendable` and `nonisolated`
@@ -96,7 +96,7 @@ final class AvatarRowController: NSObject, CellControllerDataSource, UITableView
 }
 ```
 
-A row controller never assumes its section or index. For image loads, see [cell-image-loading](cell-image-loading.md).
+A row controller never assumes its section or index. Prefetch and display can both start its load, so ignore the second start. For image loads, see [cell-image-loading](cell-image-loading.md).
 
 ## Container and the Dispatch Contract
 
@@ -109,7 +109,7 @@ private lazy var dataSource = UITableViewDiffableDataSource<Int, CellController>
 override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
     dataSource.itemIdentifier(for: indexPath)?.delegate?.tableView?(tableView, didSelectRowAt: indexPath)
 }
-// one such forwarder per method in the manifest
+// one such forwarder per method in the manifest; prefetching also needs tableView.prefetchDataSource = self
 ```
 
 **A delegate method that the container does not forward is silently never called.** When a row controller needs a new one, add the forwarder to the container and the manifest in the same change.
@@ -138,7 +138,7 @@ let hadContent = dataSource.snapshot().numberOfItems > 0        // not !viewMode
 dataSource.apply(snapshot, animatingDifferences: hadContent)
 ```
 
-Never add `reconfigureItems` to that animated apply; see [diffable-data-source](diffable-data-source.md) → "Reconfigure Inside an Animated Apply".
+Keep `reconfigureItems` out of that animated apply; see [diffable-data-source](diffable-data-source.md) → "Reconfigure Inside an Animated Apply".
 
 ## Content Shows Above a Sticky Header
 

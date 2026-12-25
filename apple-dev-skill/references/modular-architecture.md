@@ -70,4 +70,4 @@ Typealias small value types (identifiers) in the facade so that consumers can dr
 
 ## Linkage
 
-Static by default. A dynamic framework costs launch time and skips dead-code stripping, so it can be larger (one dependency: 200 kB dynamic, 15 kB static). Go dynamic only when app and extensions share it **and** a measurement shows a gain; then prefer mergeable libraries: dynamic in Debug, merged in Release.
+Static by default. A dynamic framework costs launch time and keeps every exported symbol, so it can be larger (one dependency: 200 kB dynamic, 15 kB static). Go dynamic only when app and extensions share it **and** a measurement shows a gain; then prefer mergeable libraries: dynamic in Debug, merged in Release.

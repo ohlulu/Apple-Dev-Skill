@@ -12,7 +12,7 @@ Copy [Makefile.template](Makefile.template), with [device-udid.sh](device-udid.s
 | Tuist targets | `install`, `generate`, `open` | no generator: delete them |
 | Xcode pin | `.xcode-version` | never skip it silently; `SKIP_XCODE_CHECK=1` is the deliberate override |
 
-**Sharing DerivedData with the IDE** makes CLI flags part of the contract: `-skipMacroValidation` or `CODE_SIGNING_ALLOWED=NO` changes the build settings, so each switch between CLI and IDE rebuilds everything. Drop those flags and the `warnings` target. The two builds also wait on one lock.
+**Sharing DerivedData with the IDE** makes CLI flags part of the contract: `-skipMacroValidation` or `CODE_SIGNING_ALLOWED=NO` changes the build settings, so each switch between CLI and IDE rebuilds everything. Drop those flags and the `warnings` target, and drop `-derivedDataPath` from the build **and** from the `-showBuildSettings` query, or `run` installs a stale app. The two builds also wait on one lock.
 
 ## Recipe or Script
 

@@ -66,7 +66,7 @@ func snapToCenterIfAtRest() {
 
 Keep the inset symmetric: top/left only looks right at first and drifts after a pinch round trip.
 
-For a circular image, set `cornerRadius = min(imageSize.width, imageSize.height) / 2` once. The zoom transform scales it with the view, so it stays a circle at every zoom level.
+For a circular image, set `cornerRadius = min(imageSize.width, imageSize.height) / 2` and `clipsToBounds = true` once. The zoom transform scales it with the view, so it stays a circle at every zoom level.
 
 If the image is still off centre, log `bounds`, `frame`, `center`, `zoomScale`, `contentInset`, and `contentOffset` per layout pass before changing anything. An inflated `bounds` or a reset `center` names the cause.
 
@@ -124,11 +124,11 @@ Also set `scrollView.bounces = false`, `isScrollEnabled = false` at rest, and `c
 ## Third-Party Croppers
 
 - **Blank screen after dismissal.** Some controllers (TOCropViewController) set `transitioningDelegate = self` in `init`, and their dismiss animator reparents the presenter. That breaks any style but `.fullScreen`. Set `cropVC.transitioningDelegate = nil` before presenting.
-- **White corners.** A circular crop stored as JPEG loses its alpha. Mask the preview with a corner radius.
+- **White corners.** A circular crop stored as JPEG loses its alpha. Give the preview a corner radius and `clipsToBounds`.
 
 ## Before Calling It Done
 
 - [ ] Centred on open, and again after pinch in, pan, pinch out.
-- [ ] Released drag (~80 pt) springs back with the backdrop and close button restored.
+- [ ] Slowly released short drag (~50 pt; 77 pt commits) springs back with the backdrop and close button restored.
 - [ ] Slow drag past the threshold, a short fast flick, and the close button each land on the source with one animation.
 - [ ] After five open/dismiss rounds, the source is visible and no snapshot remains.

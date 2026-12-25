@@ -38,5 +38,5 @@ struct MyMapView: UIViewRepresentable {
 ```
 
 - **Do not keep `parent` in the coordinator.** It is a copy from `makeCoordinator` and goes stale. Store the individual callbacks and refresh them.
-- **Programmatic and user changes share a callback** (`MKMapView`, `UIScrollView`, `UITextView`). Count the programmatic ones, as above, or your own camera fit counts as user interaction.
+- **Programmatic and user changes share a callback** (`MKMapView`, `UIScrollView`). Count the programmatic ones, as above, or your own camera fit counts as user interaction. Do not do this for `UITextView`: `textViewDidChange` fires only for user edits, so the counter would swallow the next one.
 - **Many complex markers stutter while panning.** With ten or more visible elements that have shadows, images, and badges, render each once to a `UIImage` and set it on the recycled annotation view. Cache by content. Check that the view still represents the same item before assigning an async result.

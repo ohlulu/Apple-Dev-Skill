@@ -4,7 +4,7 @@ Use diffable for any new list. Choose a manual data source only for a measured p
 
 ## Identifier: Use the ID, Look Up the Model
 
-The snapshot diff handles **identity** (insert, delete, move). A changed field on the same row is **content**, and content is refreshed only by `reconfigureItems`.
+The snapshot diff handles **identity** (insert, delete, move). A changed field on the same row is **content**, and content needs an explicit `reconfigureItems` or `reloadItems`.
 
 ```swift
 private var dataSource: UICollectionViewDiffableDataSource<Section, Product.ID>!
@@ -33,11 +33,11 @@ Using the whole model as the identifier fits only rows whose content never chang
 | `reloadItems` + apply | the cell *type* changes |
 | `applySnapshotUsingReloadData(_:)` | a full reload. Since iOS 15, `animatingDifferences: false` still diffs, so old code that used it as a reload no longer reloads |
 
-Apply always from the main thread or always from one background queue, never both for one data source.
+Apply on the main thread; the current SDK declares `apply` `@MainActor`.
 
 ## Reconfigure Inside an Animated Apply
 
-An animated apply carries structural changes only. Send content as a second apply that never animates:
+UIKit allows both in one apply, but it breaks cells that toggle `isHidden` on stack subviews while being configured. Send content as a second apply that never animates:
 
 ```swift
 let hadContent = dataSource.snapshot().numberOfItems > 0

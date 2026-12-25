@@ -25,7 +25,7 @@ bar.standardAppearance = scrolled
 bar.compactAppearance = scrolled
 ```
 
-If content may show under the bar, use the transparent appearance in every slot. Always set `scrollEdgeAppearance`: leaving it unset gives a translucent bar at the top and a flash when the user scrolls back.
+If you want content to show through the bar, use the transparent appearance in every slot. Always set `scrollEdgeAppearance`: leaving it unset gives a translucent bar at the top and a flash when the user scrolls back.
 
 ## Large Title Does Not Collapse or Come Back
 
@@ -41,4 +41,4 @@ The navigation controller tracks one scroll view and fails without a warning.
 
 **Content shows behind the search bar strip.** The bar from `navigationItem.searchController` ignores the navigation bar's background. Give `searchBar.backgroundImage` a 1×1 opaque image in the background color. If content still shows, use `searchBarStyle = .minimal` over an opaque ancestor view.
 
-**A tinted field turns grey on iOS 26.** `searchTextField.backgroundColor` held in a probe on 26.5 and 27.2, with and without a scope bar, but a shipping app saw it revert on a screen with a second pinned bar. Set it once and check a screenshot of the real screen. If it reverts, do not add background images or appearance proxies on top: put a custom field in the root view above the list, and set its search accessibility trait yourself. `UIDesignRequiresCompatibility = YES` also restores it, but it returns the whole app to the iOS 18 look and is temporary.
+**A tinted field turns grey on iOS 26.** `searchTextField.backgroundColor` held in a probe on 26.5 and 27.2, with and without a scope bar, but a shipping app saw it revert on a screen with a second pinned bar. Set it once and check a screenshot of the real screen. If it reverts and the screen uses the results controller, scope bar, or sidebar integration, keep `UISearchController` and accept the system tint. Otherwise do not add background images or appearance proxies on top: put a custom field in the root view above the list, and set its search accessibility trait yourself. `UIDesignRequiresCompatibility` is no way out; builds for iOS 27 ignore it.

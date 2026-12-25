@@ -13,30 +13,26 @@ Keep one instance per screen in a property.
 
 ```swift
 @MainActor
-final class KeyboardScrollHandler {
+final class KeyboardScrollHandler: NSObject {
     private weak var scrollView: UIScrollView?
     private var baselineContentInset: UIEdgeInsets = .zero
     private var baselineIndicatorInset: UIEdgeInsets = .zero
-    private var keyboardEndFrame: CGRect = .zero
     private var currentOverlap: CGFloat = 0
 
     init(scrollView: UIScrollView) {
         self.scrollView = scrollView
+        super.init()
         captureBaseline()
+        // Selector observers end with this object. Block observers would need their tokens removed.
         let nc = NotificationCenter.default
-        nc.addObserver(
-            forName: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil, queue: .main
-        ) { [weak self] note in
-            MainActor.assumeIsolated { self?.handle(note, settled: false) }
-        }
-        nc.addObserver(
-            forName: UIResponder.keyboardDidChangeFrameNotification,
-            object: nil, queue: .main
-        ) { [weak self] note in
-            MainActor.assumeIsolated { self?.handle(note, settled: true) }
-        }
+        nc.addObserver(self, selector: #selector(keyboardWillChange),
+                       name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        nc.addObserver(self, selector: #selector(keyboardDidChange),
+                       name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
     }
+
+    @objc private func keyboardWillChange(_ note: Notification) { handle(note, settled: false) }
+    @objc private func keyboardDidChange(_ note: Notification) { handle(note, settled: true) }
 
     private func captureBaseline() {
         guard let scrollView else { return }
@@ -45,14 +41,14 @@ final class KeyboardScrollHandler {
     }
 
     private func handle(_ note: Notification, settled: Bool) {
-        guard let scrollView,
+        guard let scrollView, let screen = scrollView.window?.screen,
               let endFrame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
               let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? TimeInterval,
               let curve = note.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt
         else { return }
 
-        keyboardEndFrame = endFrame
-        let converted = scrollView.convert(endFrame, from: nil)
+        // The frame is in screen coordinates; from: nil would mean the window's.
+        let converted = scrollView.convert(endFrame, from: screen.coordinateSpace)
         let overlap = Self.bottomOverlap(keyboardFrame: converted, in: scrollView.bounds)
 
         // The settled pass only acts when the host view moved under the keyboard.
