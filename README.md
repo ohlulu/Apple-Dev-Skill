@@ -38,7 +38,7 @@ pi install https://github.com/ohlulu/Apple-Dev-Skill
 | Localization and cloud | language picker, plurals, iCloud, Google Drive and Dropbox backup |
 | Xcode, build, release | xcconfig, modules, Tuist, Makefile template, result checks, CLI signing |
 
-Non-opinionated: focuses on correctness and practical patterns, not architecture or code style enforcement.
+Architecture advice is concrete (module layout, screen composers, row controllers) and comes with the conditions for using it. These are defaults; the conventions your project already has win.
 
 ## Skill Structure
 <!-- BEGIN REFERENCE STRUCTURE -->

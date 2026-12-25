@@ -15,14 +15,12 @@
 
 The Topic Router in `apple-dev-skill/SKILL.md` is the authoritative list of what this skill actually covers. Do not maintain a second scope list anywhere — one drifted here for months, simultaneously omitting fourteen shipped references and naming three topics that were never written.
 
-### 2. No Architectural Opinions
-**Stick to facts, not architectures.** Avoid:
-- Enforcing MVVM, MVC, VIPER, or any specific architecture
-- Mandating coordinator patterns
-- Requiring specific folder structures beyond Xcode project layout
-- Dictating dependency injection patterns
+### 2. Architecture: Practice Here, Principles in `clean-architecture`
+The `clean-architecture` skill owns the thinking: dependency direction, who owns an abstraction, whether a layer earns its keep. This skill owns the concrete form on Apple platforms: which module holds a screen and what it may import, how a composer wires a controller, how a list splits into row controllers.
 
-**Exception**: Suggest separating business logic for testability without enforcing how.
+- A sentence that names no Apple type, tool, or module layout is probably a principle. Link to `clean-architecture` instead of restating it.
+- Say when a practice applies ("Use a composer when a screen has several collaborators"). It is a default: the project's established architecture wins, as SKILL.md → "Precedence" says.
+- Do not choose a presentation pattern (MVC, MVVM, VIPER) for the project.
 
 ### 3. No Tool-Driving Instructions
 **Name a tool, never walk through driving it.** Simulator automation, UI verification, and macOS control each have their own skill (`sim-use`, `maestro`, `peekaboo`, `mcporter`), and duplicating their usage here guarantees two copies that drift.
@@ -81,7 +79,7 @@ The test is not "is this true?" but "would the output differ if this line were d
 
 When adding new content:
 1. Ask: "Is this relevant to Apple app development?"
-2. Ask: "Is this a fact or an opinion?"
+2. Ask: "Is this a concrete practice, or a general principle that belongs to `clean-architecture`?"
 3. Ask: "Can agents actually use this?"
 4. Ask: "Is this about correctness or style?"
 5. Ask: "Which section of the Topic Router does this belong to?"

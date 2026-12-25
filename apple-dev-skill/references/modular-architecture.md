@@ -1,5 +1,7 @@
 # Modular Architecture
 
+The concrete module layout. The principles behind it (dependency direction, when a boundary is worth it) → `clean-architecture` skill.
+
 **First ask whether to split at all.** A solo project or small app without build pain stays in one module. Split for team growth or a concrete symptom.
 
 ## Layers
